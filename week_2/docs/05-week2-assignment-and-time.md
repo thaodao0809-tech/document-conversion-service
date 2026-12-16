@@ -1,27 +1,75 @@
-
 # 05 — Phân Công, Tổng Hợp Thời Gian & Khai Báo Sử Dụng AI (Tuần 2)
 
-**Sinh viên thực hiện:** Đào Nguyên Phương Thảo — MSSV: `24110056`
-**Chỉ tiêu kế hoạch Tuần 2:** Tối thiểu `8.0 giờ` thực tế.
-**Tổng thời gian thực hiện thực tế Tuần 2:** **`10.5 giờ`** *(Đạt 131.25% kế hoạch)*.
+- **Môn học:** Điện toán đám mây (CLCO332779) — Đợt 2, HK1 2026–2027
+- **Đề tài:** Document Format Conversion Service (DOCX/XLSX → PDF, Images) on AWS Lambda
+- **Sinh viên thực hiện:** Đào Nguyên Phương Thảo
+- **MSSV:** `24110056`
+- **Giai đoạn:** Tuần 2
+
+**Chỉ tiêu kế hoạch Tuần 2:** Tối thiểu `8.0 giờ`.
+
+**Tổng thời gian thực hiện thực tế Tuần 2:** **`10.5 giờ`** (đạt `131.25%` kế hoạch).
+
+---
 
 ## 1. Bảng tổng hợp phân bổ thời gian theo nhóm công việc
 
-|       STT       | Nhóm nhiệm vụ                                                           |    Thời gian (giờ)    |     Tỷ trọng     | Minh chứng liên quan                                                |
-| :-------------: | :------------------------------------------------------------------------- | :---------------------: | :----------------: | :-------------------------------------------------------------------- |
-|        1        | Viết `Dockerfile`, cấu hình font tiếng Việt, build & push ECR       |         `2.5`         |     `23.8%`     | `worker/Dockerfile`, `docs/01-container-and-ecr.md`               |
-|        2        | Triển khai Converter Worker Lambda & tối ưu xử lý LibreOffice/Poppler |         `2.5`         |     `23.8%`     | `worker/app.py`, `docs/02-lambda-worker-and-sqs.md`               |
-|        3        | Cập nhật SQS (`VisibilityTimeout=1080s`), S3 Trigger & DLQ Handler     |         `2.0`         |     `19.0%`     | `dlq/dlq_handler.py`, `docs/02-lambda-worker-and-sqs.md`          |
-|        4        | Phát triển API Handler Lambda & tích hợp API Gateway                   |         `2.0`         |     `19.0%`     | `api/handler.py`, `docs/03-api-gateway-and-endpoints.md`          |
-|        5        | Kiểm thử end-to-end (thành công + lỗi/DLQ) & hoàn thiện tài liệu  |         `1.5`         |     `14.4%`     | `docs/04-testing-and-evidence.md`, `docs/worklog.csv`             |
-| **Tổng** | **Toàn bộ hạng mục Tuần 2**                                     | **`10.5 giờ`** | **`100%`** | **Chi tiết từng phiên làm việc tại `docs/worklog.csv`** |
+| STT | Nhóm nhiệm vụ | Thời gian (giờ) | Tỷ trọng | Minh chứng liên quan |
+|:---:|---|:---:|:---:|---|
+| 1 | Xây dựng `Dockerfile`, cấu hình môi trường chuyển đổi và font tiếng Việt; build Container Image và push lên Amazon ECR. | `2.5` | `23.8%` | `worker/Dockerfile`, tài liệu cấu hình Container và ECR |
+| 2 | Triển khai Converter Worker Lambda; tích hợp LibreOffice, xử lý chuyển đổi tài liệu và quản lý tệp tạm. | `2.5` | `23.8%` | `worker/app.py`, tài liệu Worker và SQS |
+| 3 | Cấu hình SQS Main Queue, điều chỉnh Visibility Timeout lên `1080s`, thiết lập S3 Event Notification và cấu hình Dead Letter Queue. | `2.0` | `19.0%` | Cấu hình Amazon SQS, Amazon S3 và tài liệu triển khai |
+| 4 | Phát triển API Handler Lambda và tích hợp API Gateway với các endpoint upload, truy vấn kết quả. | `2.0` | `19.0%` | Mã nguồn API Handler, tài liệu API Gateway và Endpoints |
+| 5 | Kiểm thử luồng chuyển đổi, kiểm thử tích hợp API, xác minh kết quả đầu ra và hoàn thiện tài liệu kỹ thuật. | `1.5` | `14.3%` | `docs/04-testing-and-evidence.md`, `docs/worklog.csv` |
+| **Tổng** | **Toàn bộ hạng mục Tuần 2** | **`10.5`** | **`100%`** | **Chi tiết các phiên làm việc được ghi nhận trong `docs/worklog.csv`.** |
+
+### Nhận xét
+
+Tổng thời gian thực hiện trong Tuần 2 là `10.5 giờ`, vượt chỉ tiêu kế hoạch tối thiểu `8.0 giờ`.
+
+Các công việc tập trung vào việc xây dựng môi trường chuyển đổi tài liệu bằng Container Image, triển khai Lambda Worker, cấu hình cơ chế xử lý bất đồng bộ thông qua S3 và SQS, đồng thời phát triển API Gateway để cung cấp chức năng tải tệp lên và truy vấn kết quả.
+
+---
 
 ## 2. Khai báo công cụ AI đã sử dụng (AI Usage Declaration)
 
-1. **Công cụ AI sử dụng:** ChatGPT / AI Coding Assistant.
-2. **Mục đích và phạm vi hỗ trợ:**
-   - Tra cứu danh sách thư viện hệ thống X11/Cairo/Mesa và gói font Unicode trên nền tảng Amazon Linux 2023 (`dnf`) để viết `worker/Dockerfile`.
-   - Rà soát cách giải mã sự kiện SQS bọc thông báo S3/SNS (`extract_s3_records`) và cơ chế dọn dẹp thư mục tạm `/tmp/{file_id}` bằng `shutil.rmtree` trong `worker/app.py`.
-   - Chuẩn hóa cấu trúc trình bày tài liệu báo cáo Markdown và bảng kiểm thử.
-3. **Cam kết tự thực hiện và kiểm chứng:**
-   - Sinh viên tự thiết kế kiến trúc luồng dữ liệu, tự lập trình các endpoint `POST /upload`, `GET /result/{file_id}`, tự triển khai và cấu hình toàn bộ tài nguyên trên AWS Console (`us-east-1`), trực tiếp chạy toàn bộ 8 kịch bản kiểm thử và chịu trách nhiệm hoàn toàn về mã nguồn cũng như kết quả báo cáo.
+### 2.1. Công cụ AI sử dụng
+
+- **Tên công cụ:** ChatGPT.
+- **Nhà cung cấp:** OpenAI.
+- **Mục đích:** Hỗ trợ tra cứu kỹ thuật, giải thích lỗi, rà soát mã nguồn và hoàn thiện tài liệu dự án.
+
+### 2.2. Phạm vi sử dụng AI
+
+ChatGPT được sử dụng trong quá trình thực hiện dự án với các mục đích hỗ trợ sau:
+
+- Tra cứu và giải thích các thành phần môi trường cần thiết để xây dựng Container Image chạy LibreOffice trên AWS Lambda.
+- Hỗ trợ tìm hiểu cách cài đặt thư viện hệ thống, font tiếng Việt và các công cụ phục vụ chuyển đổi tài liệu.
+- Giải thích cách xử lý sự kiện S3 được gửi thông qua SQS và cách tích hợp SQS với Lambda Worker.
+- Hỗ trợ rà soát logic xử lý tệp, quản lý thư mục tạm trong `/tmp` và xử lý lỗi trong quá trình chuyển đổi.
+- Hỗ trợ phân tích lỗi khi kiểm thử API upload, Presigned URL và truy vấn kết quả.
+- Rà soát cách trình bày tài liệu Markdown, bảng kiểm thử và danh mục ảnh minh chứng.
+
+### 2.3. Cam kết tự thực hiện và kiểm chứng
+
+Sinh viên chịu trách nhiệm về quá trình thực hiện dự án, bao gồm:
+
+- Tự tìm hiểu và lựa chọn kiến trúc triển khai phù hợp với yêu cầu đề tài.
+- Trực tiếp thực hiện việc xây dựng, cấu hình và kiểm thử các thành phần của hệ thống.
+- Trực tiếp thao tác trên AWS Console tại Region `us-east-1`.
+- Kiểm tra kết quả chuyển đổi thông qua các tệp đầu ra trên Amazon S3 và kết quả trả về từ API Gateway.
+- Đối chiếu các thông tin kỹ thuật, cấu hình và kết quả kiểm thử trước khi đưa vào báo cáo.
+
+Các nội dung do AI hỗ trợ chỉ được sử dụng sau khi được sinh viên xem xét, điều chỉnh và kiểm chứng. Sinh viên chịu trách nhiệm về tính chính xác của mã nguồn, cấu hình triển khai và nội dung báo cáo.
+
+---
+
+## 3. Tổng kết Tuần 2
+
+Trong Tuần 2, dự án tập trung chuyển từ giai đoạn chuẩn bị hạ tầng sang triển khai các thành phần xử lý chính.
+
+Các hạng mục công việc đã thực hiện bao gồm xây dựng môi trường chuyển đổi tài liệu bằng Docker, triển khai Container Image lên Amazon ECR, cấu hình Lambda Worker, thiết lập luồng sự kiện S3 → SQS và tích hợp API Gateway với Lambda xử lý yêu cầu.
+
+Kết quả kiểm thử được ghi nhận thông qua trạng thái xử lý, các tệp đầu ra trên Amazon S3 và khả năng truy vấn kết quả thông qua API.
+
+Tổng thời gian thực hiện đạt `10.5 giờ`, đáp ứng và vượt chỉ tiêu kế hoạch của Tuần 2.
