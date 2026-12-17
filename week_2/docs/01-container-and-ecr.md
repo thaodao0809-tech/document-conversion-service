@@ -1,59 +1,269 @@
-# 01 — Đóng Gói Container Image & Triển Khai Amazon ECR
+# 01 — Đóng gói Container Image và triển khai Amazon ECR
 
-## 1. Thiết kế Dockerfile trên Amazon Linux 2023
+## 1. Mục tiêu
 
-Base image `public.ecr.aws/lambda/python:3.12-x86_64` sử dụng nền tảng **Amazon Linux 2023**, với trình quản lý gói `dnf`. LibreOffice không được tích hợp sẵn trong base image nên cần cài đặt bổ sung các thành phần phục vụ chuyển đổi tài liệu.
+Xây dựng môi trường thực thi cho Converter Worker bằng AWS Lambda Container Image. Container tích hợp LibreOffice để chuyển đổi tài liệu DOCX/XLSX sang PDF và Poppler để kết xuất PDF thành hình ảnh.
 
-Dockerfile được thiết kế theo các lớp kỹ thuật sau:
+## 2. Cấu hình Dockerfile
 
-1. **Cấu hình thư mục tạm có quyền ghi**
+Dockerfile tại `week_2/worker/Dockerfile` sử dụng base image:
 
-   - Thiết lập `HOME=/tmp` và `TMPDIR=/tmp` để các tiến trình sử dụng thư mục tạm có quyền ghi trong môi trường AWS Lambda.
-   - LibreOffice sử dụng profile riêng trong thư mục `/tmp/<file_id>/out/lo_profile` thông qua tham số `-env:UserInstallation`, hạn chế xung đột profile giữa các lần xử lý.
-2. **Cài đặt thư viện hệ thống, Poppler và font**
+```dockerfile
+FROM public.ecr.aws/lambda/python:3.12-x86_64
+```
 
-   - Các thư viện hệ thống phục vụ LibreOffice Headless: `cairo`, `cups-libs`, `dbus-libs`, `libSM`, `libICE`, `libX11`, `libXext`, `libXrender`, `libXinerama`, `mesa-libGL`, `libxslt`.
-   - Cài đặt `poppler-utils` để sử dụng công cụ `pdftoppm`, hỗ trợ chuyển đổi PDF sang ảnh PNG/JPEG.
-   - Cài đặt các bộ font Unicode như Google Noto Sans, Google Noto Serif, DejaVu Sans và DejaVu Serif, kết hợp `fontconfig` để hỗ trợ hiển thị nội dung tiếng Việt.
-3. **Cài đặt LibreOffice 24.8.4.2**
+Đây là Lambda base image sử dụng Python 3.12 và kiến trúc x86_64.
 
-   - Sử dụng gói RPM LibreOffice phiên bản `24.8.4.2` dành cho Linux x86-64.
-   - Giải nén gói cài đặt và cài đặt các RPM cần thiết vào container.
-   - Tạo đường dẫn thực thi LibreOffice tại `/usr/local/bin/libreoffice`.
-   - Kiểm tra phiên bản bằng lệnh `libreoffice --version` và loại bỏ các tệp cài đặt tạm sau khi hoàn tất.
-4. **Cài đặt Python SDK và cấu hình Entrypoint**
+### 2.1. Thư mục tạm
 
-   - Cài đặt các thư viện Python được khai báo trong `requirements.txt`, bao gồm `boto3`.
-   - Cấu hình Lambda Entrypoint bằng `CMD ["app.handler"]` để AWS Lambda gọi hàm xử lý chính trong `app.py`.
+Dockerfile thiết lập:
 
-## 2. Quy trình Build và Push lên Amazon ECR
+```dockerfile
+ENV HOME=/tmp
+ENV TMPDIR=/tmp
+```
 
-**Thông tin Repository**
+Hai biến môi trường này hướng các tiến trình sử dụng thư mục `/tmp`, phù hợp với môi trường thực thi Lambda. Worker tạo thư mục làm việc riêng theo `file_id` để lưu file đầu vào, file trung gian và LibreOffice profile.
 
-| Thuộc tính           | Giá trị                                                             |
-| ---------------------- | --------------------------------------------------------------------- |
-| AWS Region             | `us-east-1`                                                         |
-| AWS Account ID         | `151055672046`                                                      |
-| ECR Repository         | `doc-converter-lambda`                                              |
-| Repository URI         | `151055672046.dkr.ecr.us-east-1.amazonaws.com/doc-converter-lambda` |
-| Kiến trúc mục tiêu | `linux/amd64` (`x86_64`)                                          |
+### 2.2. Thư viện hệ thống và font
 
-Quy trình triển khai container image gồm các bước:
+Dockerfile cài đặt các gói hệ thống thông qua `dnf`, bao gồm:
 
-**Bước 1 — Đăng nhập Amazon ECR**
+- `poppler-utils`: cung cấp công cụ `pdftoppm` để chuyển PDF thành hình ảnh.
+- `fontconfig`: quản lý và cập nhật font.
+- `dejavu-sans-fonts`, `dejavu-serif-fonts`.
+- `google-noto-sans-fonts`, `google-noto-serif-fonts`.
+- Các thư viện phục vụ LibreOffice như `cairo`, `cups-libs`, `dbus-libs`, `libSM`, `libICE`, `libX11`, `libXext`, `libXrender`, `libXinerama`, `mesa-libGL` và `libxslt`.
+
+Sau khi cài đặt font, Dockerfile chạy `fc-cache -f -v` để cập nhật font cache.
+
+### 2.3. Cài đặt LibreOffice
+
+Container tải gói LibreOffice phiên bản `24.8.4.2` dành cho Linux x86-64 từ kho lưu trữ của The Document Foundation.
+
+Các bước chính:
+
+1. Tải gói RPM dạng nén.
+2. Giải nén gói cài đặt.
+3. Tìm thư mục `RPMS`.
+4. Cài đặt các gói RPM.
+5. Tạo symbolic link `/usr/local/bin/libreoffice` trỏ đến chương trình `soffice`.
+6. Chạy `libreoffice --version`.
+7. Xóa các tệp cài đặt tạm.
+
+LibreOffice được gọi ở chế độ headless trong Worker nên không cần giao diện đồ họa.
+
+### 2.4. Python dependency và Lambda handler
+
+File `requirements.txt` hiện khai báo:
+
+```text
+boto3>=1.34.0
+```
+
+Dockerfile cài đặt dependency và sao chép `app.py` vào thư mục Lambda task root.
+
+Entrypoint:
+
+```dockerfile
+CMD ["app.handler"]
+```
+
+Lambda sử dụng hàm `handler` trong `app.py` làm điểm tiếp nhận sự kiện SQS.
+
+## 3. Thông tin Amazon ECR
+
+| Thuộc tính      | Giá trị                                                             |
+| ----------------- | --------------------------------------------------------------------- |
+| AWS Region        | `us-east-1`                                                         |
+| AWS Account ID    | `151055672046`                                                      |
+| ECR Repository    | `doc-converter-lambda`                                              |
+| Repository URI    | `151055672046.dkr.ecr.us-east-1.amazonaws.com/doc-converter-lambda` |
+| Kiến trúc image | `linux/amd64` (`x86_64`)                                          |
+
+Ảnh [06-ecr-container-image.png](../evidence/06-ecr-container-image.png) ghi nhận repository `doc-converter-lambda` và Container Image được lưu trữ trên Amazon ECR.
+
+## 4. Quy trình Build và Push Image
+
+Các lệnh dưới đây mô tả quy trình build và push image tương thích với AWS Lambda.
+
+### Bước 1 — Đăng nhập ECR
 
 ```powershell
 aws ecr get-login-password --region us-east-1 |
 docker login --username AWS --password-stdin 151055672046.dkr.ecr.us-east-1.amazonaws.com
 ```
 
-**Bước 2 — Build image cho kiến trúc AWS Lambda**
+### Bước 2 — Build image
+
+```powershell
+docker buildx build --platform linux/amd64 --provenance=false --output type=docker -t doc-converter-lambda:latest .\week_2\worker
+```
+
+Trong quá trình triển khai, tùy chọn `--provenance=false` được sử dụng để tránh định dạng manifest không tương thích với AWS Lambda.
+
+### Bước 3 — Gắn tag và Push
+
+```powershell
+docker tag doc-converter-lambda:latest 151055672046.dkr.ecr.us-east-1.amazonaws.com/doc-converter-lambda:week2-failed-status
+
+docker push 151055672046.dkr.ecr.us-east-1.amazonaws.com/doc-converter-lambda:week2-failed-status
+```
+
+Image được push thành công lên ECR với digest:
+
+```text
+sha256:b6f3003273d2ff9acf16cb71e759510a55f4e1ec9fd8cc985721e57e2ab2e77b
+```
+
+## 5. Cập nhật AWS Lambda Worker
+
+Sau khi push image thành công, Lambda Worker được cập nhật để sử dụng image mới từ ECR.
+
+```powershell
+aws lambda update-function-code `
+    --function-name doc-converter-worker `
+    --image-uri 151055672046.dkr.ecr.us-east-1.amazonaws.com/doc-converter-lambda:week2-failed-status `
+    --region us-east-1
+```
+
+Kết quả cập nhật được xác nhận bằng lệnh:
+
+```powershell
+aws lambda get-function-configuration `
+    --function-name doc-converter-worker `
+    --region us-east-1 `
+    --query "{State:State,LastUpdateStatus:LastUpdateStatus,LastUpdateStatusReason:LastUpdateStatusReason}" `
+    --output json
+```
+
+Kết quả thực tế:
+
+```json
+{
+    "State": "Active",
+    "LastUpdateStatus": "Successful",
+    "LastUpdateStatusReason": null
+}
+```
+
+Như vậy, AWS Lambda đã chấp nhận và triển khai image mới thành công.
+
+## 6. Kết quả và phạm vi xác nhận
+
+- Dockerfile định nghĩa môi trường Lambda Python 3.12 x86_64.
+- Container tích hợp LibreOffice `24.8.4.2`, Poppler và các bộ font được khai báo trong Dockerfile.
+- ECR repository `doc-converter-lambda` lưu trữ image triển khai.
+- Image mới có tag `week2-failed-status` và đã được cập nhật vào Lambda Worker.
+- Lambda `doc-converter-worker` có trạng thái `Active`, `LastUpdateStatus: Successful`.
+- Ảnh [06-ecr-container-image.png](../evidence/06-ecr-container-image.png) ghi nhận ECR repository.
+- Ảnh [07-lambda-functions.png](../evidence/07-lambda-functions.png) ghi nhận Lambda Functions sử dụng Package type `Image`.
+
+Các thông tin về cấu hình image được mô tả dựa trên Dockerfile và kết quả triển khai thực tế. Kết quả kiểm thử chức năng chuyển đổi, xử lý file lỗi và trạng thái API được tổng hợp riêng trong `04-testing-and-evidence.md`
+
+# 01 — Đóng gói Container Image và triển khai Amazon ECR
+
+## 1. Mục tiêu
+
+Xây dựng môi trường thực thi cho Converter Worker bằng AWS Lambda Container Image. Container cần tích hợp LibreOffice để chuyển đổi tài liệu DOCX/XLSX sang PDF và Poppler để kết xuất PDF thành hình ảnh.
+
+## 2. Cấu hình Dockerfile
+
+Dockerfile tại `week_2/worker/Dockerfile` sử dụng base image:
+
+```dockerfile
+FROM public.ecr.aws/lambda/python:3.12-x86_64
+```
+
+Đây là Lambda base image sử dụng Python 3.12 và kiến trúc x86_64.
+
+### 2.1. Thư mục tạm
+
+Dockerfile thiết lập:
+
+```dockerfile
+ENV HOME=/tmp
+ENV TMPDIR=/tmp
+```
+
+Hai biến môi trường này hướng các tiến trình sử dụng thư mục `/tmp`, phù hợp với môi trường thực thi Lambda. Worker tạo thư mục làm việc riêng theo `file_id` để lưu file đầu vào, file trung gian và LibreOffice profile.
+
+### 2.2. Thư viện hệ thống và font
+
+Dockerfile cài đặt các gói hệ thống thông qua `dnf`, bao gồm:
+
+- `poppler-utils`: cung cấp công cụ `pdftoppm` để chuyển PDF thành hình ảnh.
+- `fontconfig`: quản lý và cập nhật font.
+- `dejavu-sans-fonts`, `dejavu-serif-fonts`.
+- `google-noto-sans-fonts`, `google-noto-serif-fonts`.
+- Các thư viện phục vụ LibreOffice như `cairo`, `cups-libs`, `dbus-libs`, `libSM`, `libICE`, `libX11`, `libXext`, `libXrender`, `libXinerama`, `mesa-libGL` và `libxslt`.
+
+Sau khi cài đặt font, Dockerfile chạy `fc-cache -f -v` để cập nhật font cache.
+
+### 2.3. Cài đặt LibreOffice
+
+Container tải gói LibreOffice phiên bản `24.8.4.2` dành cho Linux x86-64 từ kho lưu trữ của The Document Foundation.
+
+Các bước chính:
+
+1. Tải gói RPM dạng nén.
+2. Giải nén gói cài đặt.
+3. Tìm thư mục `RPMS`.
+4. Cài đặt các gói RPM.
+5. Tạo symbolic link `/usr/local/bin/libreoffice` trỏ đến chương trình `soffice`.
+6. Chạy `libreoffice --version`.
+7. Xóa các tệp cài đặt tạm.
+
+LibreOffice được gọi ở chế độ headless trong Worker nên không cần giao diện đồ họa.
+
+### 2.4. Python dependency và Lambda handler
+
+File `requirements.txt` hiện khai báo:
+
+```text
+boto3>=1.34.0
+```
+
+Dockerfile cài đặt dependency và sao chép `app.py` vào thư mục Lambda task root.
+
+Entrypoint:
+
+```dockerfile
+CMD ["app.handler"]
+```
+
+Lambda sử dụng hàm `handler` trong `app.py` làm điểm tiếp nhận sự kiện SQS.
+
+## 3. Thông tin Amazon ECR
+
+| Thuộc tính      | Giá trị                                                             |
+| ----------------- | --------------------------------------------------------------------- |
+| AWS Region        | `us-east-1`                                                         |
+| AWS Account ID    | `151055672046`                                                      |
+| ECR Repository    | `doc-converter-lambda`                                              |
+| Repository URI    | `151055672046.dkr.ecr.us-east-1.amazonaws.com/doc-converter-lambda` |
+| Kiến trúc image | `linux/amd64` (`x86_64`)                                          |
+
+Ảnh [06-ecr-container-image.png](../evidence/06-ecr-container-image.png) ghi nhận repository `doc-converter-lambda` và Container Image được lưu trữ trên Amazon ECR.
+
+## 4. Quy trình Build và Push Image
+
+Các lệnh dưới đây mô tả quy trình build và push image được sử dụng trong tài liệu triển khai.
+
+### Bước 1 — Đăng nhập ECR
+
+```powershell
+aws ecr get-login-password --region us-east-1 |
+docker login --username AWS --password-stdin 151055672046.dkr.ecr.us-east-1.amazonaws.com
+```
+
+### Bước 2 — Build image
 
 ```powershell
 docker buildx build --no-cache --platform linux/amd64 --provenance=false --load -t doc-converter:test -f .\week_2\worker\Dockerfile .\week_2\worker
 ```
 
-**Bước 3 — Gắn tag và Push image lên ECR**
+### Bước 3 — Gắn tag và Push
 
 ```powershell
 docker tag doc-converter:test 151055672046.dkr.ecr.us-east-1.amazonaws.com/doc-converter-lambda:latest
@@ -61,13 +271,11 @@ docker tag doc-converter:test 151055672046.dkr.ecr.us-east-1.amazonaws.com/doc-c
 docker push 151055672046.dkr.ecr.us-east-1.amazonaws.com/doc-converter-lambda:latest
 ```
 
-## 3. Kiểm tra sau triển khai
+## 5. Kết quả và phạm vi xác nhận
 
-Sau khi push, kiểm tra repository `doc-converter-lambda` trên Amazon ECR Console để xác nhận:
+- Dockerfile định nghĩa môi trường Lambda Python 3.12 x86_64.
+- Container tích hợp LibreOffice `24.8.4.2`, Poppler và các bộ font được khai báo trong Dockerfile.
+- ECR repository `doc-converter-lambda` có ảnh minh chứng trong [06-ecr-container-image.png](../evidence/06-ecr-container-image.png).
+- Danh sách Lambda Functions ghi nhận `doc-converter-worker` sử dụng Package type `Image`, theo ảnh minh chứng [07-lambda-functions.png](../evidence/07-lambda-functions.png).
 
-- Container image đã xuất hiện trong repository.
-- Image sử dụng kiến trúc `linux/amd64`, tương thích với cấu hình Lambda `x86_64`.
-- Image được build từ Dockerfile có tích hợp LibreOffice `24.8.4.2`, Poppler và các bộ font Unicode.
-- Image có thể được sử dụng làm container image cho Lambda Worker.
-
-Minh chứng triển khai được lưu trong thư mục `evidence/` của repository.
+Các thông tin về cấu hình image được mô tả dựa trên Dockerfile và evidence hiện có. Không sử dụng tài liệu này để khẳng định mọi định dạng chuyển đổi đã được kiểm thử thành công; kết quả kiểm thử được tổng hợp riêng trong `04-testing-and-evidence.md`.

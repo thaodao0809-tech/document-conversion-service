@@ -34,6 +34,7 @@ def extract_s3_records(body: dict) -> list:
         return []
     if "Message" in body:
         message = body["Message"]
+
         if isinstance(message, str):
             message = json.loads(message)
         body = message
@@ -56,6 +57,36 @@ def get_file_id_from_key(key: str) -> str:
     if len(parts) != 4 or parts[0] != "input":
         raise ValueError(f"Invalid S3 key format: {key}")
     return parts[2]
+def mark_file_failed(
+    bucket: str,
+    key: str,
+    error: str
+) -> None:
+    """
+    Update the file status to FAILED when conversion fails.
+    """
+    parts = key.split("/", 3)
+
+    if len(parts) != 4 or parts[0] != "input":
+        raise ValueError(f"Invalid S3 key format: {key}")
+    file_id = parts[2]
+    status = {
+        "file_id": file_id,
+        "status": "FAILED",
+        "error": error,
+        "source_key": key,
+    }
+    s3.put_object(
+        Bucket=bucket,
+        Key=f"output/{file_id}/status.json",
+        Body=json.dumps(status).encode("utf-8"),
+        ContentType="application/json",
+    )
+    print(json.dumps({
+        "event": "CONVERSION_FAILED",
+        "file_id": file_id,
+        "error": error,
+    }))
 def convert_document(
     input_path: Path,
     out_dir: Path,
@@ -215,7 +246,28 @@ def handler(event, context):
                 "bucket": bucket,
                 "key": key,
             }))
-            process_s3_object(bucket, key)
+            try:
+                process_s3_object(bucket, key)
+            except Exception as exc:
+                error_message = str(exc)
+                try:
+                    mark_file_failed(
+                        bucket,
+                        key,
+                        error_message
+                    )
+                except Exception as status_exc:
+                    print(json.dumps({
+                        "event": "STATUS_UPDATE_ERROR",
+                        "key": key,
+                        "error": str(status_exc),
+                    }))
+                print(json.dumps({
+                    "event": "CONVERSION_FAILED",
+                    "key": key,
+                    "error": error_message,
+                }))
+                raise
     return {"status": "ok"}
 def dlq_handler(event, context):
     """
@@ -228,12 +280,33 @@ def dlq_handler(event, context):
             body = json.loads(record["body"])
             if body.get("file_id"):
                 file_id = body["file_id"]
-                bucket = body.get("bucket", DEFAULT_BUCKET)
+                bucket = body.get(
+                    "bucket",
+                    DEFAULT_BUCKET
+                )
                 source_key = body.get("key", "")
                 error_message = body.get(
                     "error",
                     "Message moved to Dead Letter Queue."
                 )
+                status = {
+                    "file_id": file_id,
+                    "status": "FAILED",
+                    "error": error_message,
+                    "source_key": source_key,
+                    "message_id": message_id,
+                }
+                s3.put_object(
+                    Bucket=bucket,
+                    Key=f"output/{file_id}/status.json",
+                    Body=json.dumps(status).encode("utf-8"),
+                    ContentType="application/json",
+                )
+                print(json.dumps({
+                    "event": "DLQ_MESSAGE_PROCESSED",
+                    "file_id": file_id,
+                    "message_id": message_id,
+                }))
             else:
                 s3_records = extract_s3_records(body)
                 for s3_record in s3_records:
@@ -265,25 +338,6 @@ def dlq_handler(event, context):
                         "file_id": file_id,
                         "message_id": message_id,
                     }))
-                continue
-            status = {
-                "file_id": file_id,
-                "status": "FAILED",
-                "error": error_message,
-                "source_key": source_key,
-                "message_id": message_id,
-            }
-            s3.put_object(
-                Bucket=bucket,
-                Key=f"output/{file_id}/status.json",
-                Body=json.dumps(status).encode("utf-8"),
-                ContentType="application/json",
-            )
-            print(json.dumps({
-                "event": "DLQ_MESSAGE_PROCESSED",
-                "file_id": file_id,
-                "message_id": message_id,
-            }))
         except Exception as exc:
             print(json.dumps({
                 "event": "DLQ_HANDLER_ERROR",

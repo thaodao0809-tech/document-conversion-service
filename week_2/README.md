@@ -2,7 +2,9 @@
 
 Tuần 2 tập trung triển khai lõi chuyển đổi tài liệu bằng Headless LibreOffice trong Lambda Container Image, xây dựng luồng xử lý bất đồng bộ qua Amazon S3 và SQS, đồng thời cung cấp API upload và truy xuất kết quả thông qua Amazon API Gateway.
 
-Các tài nguyên nền tảng như S3, SQS và ECR đã được chuẩn bị trong tuần 1. Tuần 2 tiếp tục sử dụng các tài nguyên này để triển khai và kiểm thử chức năng trên AWS Learner Lab, region `us-east-1`.
+Các tài nguyên nền tảng như S3, SQS và ECR đã được chuẩn bị trong Tuần 1. Tuần 2 tiếp tục sử dụng các tài nguyên này để triển khai và kiểm thử chức năng trên AWS Learner Lab, Region `us-east-1`.
+
+---
 
 ## Kết quả triển khai trên AWS
 
@@ -39,29 +41,31 @@ Mã nguồn Worker tại `worker/app.py` thực hiện các công việc:
 - Cập nhật trạng thái xử lý trong `status.json`.
 - Dọn dẹp dữ liệu tạm sau khi xử lý.
 
-Các chức năng chuyển đổi được mô tả theo phạm vi triển khai của Worker. Trong tuần 2, kết quả kiểm thử đầu-cuối được xác nhận là DOCX sang PDF.
+Các chức năng chuyển đổi được mô tả theo phạm vi triển khai của Worker. Trong Tuần 2, kết quả kiểm thử đầu-cuối được xác nhận là DOCX sang PDF. Các định dạng và trường hợp khác chưa được xem là đã kiểm thử thành công nếu chưa có evidence tương ứng.
 
 ### 3. Tích hợp S3 Event Notification và SQS
 
 Tiếp tục hoàn thiện luồng xử lý bất đồng bộ:
 
 - Cấu hình S3 Event Notification với prefix `input/`.
-- Sự kiện tạo đối tượng mới trong vùng input được chuyển đến SQS main queue `doc-conversion-queue-24110056`.
-- Kết nối SQS main queue với Lambda `doc-converter-worker`.
+- Sự kiện tạo đối tượng mới trong vùng input được chuyển đến SQS Main Queue `doc-conversion-queue-24110056`.
+- Kết nối SQS Main Queue với Lambda `doc-converter-worker`.
 - Điều chỉnh Visibility Timeout của SQS từ `300` giây lên `1080` giây, tương ứng 6 lần timeout 180 giây của Worker.
-- Giữ cấu hình Dead-letter queue với `maxReceiveCount = 2`.
+- Cấu hình Dead Letter Queue với `maxReceiveCount = 2`.
 
-Việc điều chỉnh Visibility Timeout khắc phục điểm chưa phù hợp đã được ghi nhận trong báo cáo tuần 1. Giá trị mới giúp hạn chế trường hợp thông điệp được đưa trở lại hàng đợi trong khi Worker vẫn đang xử lý.
+Việc điều chỉnh Visibility Timeout khắc phục điểm chưa phù hợp đã được ghi nhận trong báo cáo Tuần 1. Giá trị mới giúp hạn chế trường hợp thông điệp được đưa trở lại hàng đợi trong khi Worker vẫn đang xử lý.
 
 ### 4. Triển khai DLQ Handler
 
-Tạo Lambda function `doc-dlq-handler` và cấu hình SQS trigger với queue `doc-conversion-dlq-24110056`.
+Xây dựng mã nguồn xử lý DLQ tại `dlq/dlq_handler.py`.
 
-Mã nguồn xử lý DLQ được đặt tại `dlq/dlq_handler.py`. Chức năng được thiết kế để tiếp nhận thông điệp lỗi từ DLQ, xác định tác vụ liên quan và cập nhật trạng thái tương ứng thành `FAILED` trong `output/{file_id}/status.json`.
+Chức năng được thiết kế để tiếp nhận thông điệp lỗi từ DLQ, xác định tác vụ liên quan và cập nhật trạng thái tương ứng thành `FAILED` trong `output/{file_id}/status.json`.
 
 **Giới hạn kiểm thử:**
 
-Trong tuần 2, đã hoàn thành triển khai Lambda và cấu hình trigger ở trạng thái Enabled. Chưa thực hiện kiểm thử đầu-cuối bằng thông điệp lỗi thực tế được chuyển vào DLQ. Vì vậy, chưa kết luận chức năng xử lý lỗi DLQ đã hoạt động thành công trên AWS.
+Trong Tuần 2, đã triển khai Lambda Handler và cấu hình SQS trigger cho DLQ. Tuy nhiên, evidence cấu hình trigger hiện có ghi nhận trạng thái `Enabling`, chưa đủ để xác nhận trigger đã hoạt động thành công.
+
+Chưa thực hiện kiểm thử đầu-cuối bằng thông điệp lỗi thực tế được chuyển vào DLQ. Vì vậy, chưa kết luận chức năng Retry → DLQ → DLQ Handler đã hoạt động thành công trên AWS.
 
 ### 5. Triển khai API Handler Lambda và API Gateway
 
@@ -77,6 +81,8 @@ Tạo HTTP API Gateway `doc-conversion-api`, kết nối hai route đến cùng 
 Presigned PUT URL được cấp tại endpoint `/upload` có thời hạn 300 giây. Client sử dụng URL này để upload file trực tiếp lên S3 bằng PUT request.
 
 Sau khi S3 nhận file, sự kiện ObjectCreated kích hoạt luồng S3 → SQS → Worker. Client sử dụng endpoint `/result/{file_id}` để truy vấn trạng thái và nhận đường dẫn tải kết quả khi quá trình chuyển đổi hoàn tất.
+
+---
 
 ## Kết quả kiểm thử
 
@@ -115,20 +121,74 @@ Tổng thời gian ba công đoạn được tính như sau:
 
 API `GET /result/{file_id}` trả về trạng thái `COMPLETED`, download URL và `timing_ms`. File PDF cùng các file trạng thái được lưu trong prefix `output/{file_id}/` của S3.
 
-Các số liệu thời gian trên cần được đối chiếu với `timing.json` của đúng lần kiểm thử được sử dụng làm minh chứng.
+Các số liệu thời gian trên thuộc lần kiểm thử `4.docx`. Khi sử dụng làm minh chứng, cần đối chiếu với `timing.json` của đúng lần chạy tương ứng. Không gộp các số liệu này với những lần chạy khác được ghi nhận trong tài liệu kiểm thử.
 
-**Phạm vi kiểm thử đã xác nhận:**
+### 3. Kiểm thử API với file_id không tồn tại
 
-- DOCX → PDF qua API Gateway và toàn bộ pipeline AWS.
+Gửi yêu cầu `GET /result/{file_id}` với mã định danh không tồn tại.
+
+Kết quả:
+
+- API trả về HTTP 404.
+- Kết quả được ghi nhận trong ảnh `23-test-file-not-found.png`.
+
+Kiểm thử này xác nhận API có phản hồi phù hợp khi client truy vấn một `file_id` không tồn tại.
+
+### 4. Kiểm thử xử lý tài liệu DOCX bị hỏng
+
+Tạo và upload một file DOCX không hợp lệ để kiểm tra khả năng phát hiện lỗi chuyển đổi.
+
+Thông tin lần kiểm thử:
+
+| Thuộc tính | Giá trị |
+|---|---|
+| Tên file | `corrupt-real.docx` |
+| File ID | `e76758e6-35b1-4669-ac22-04bc3b752c69` |
+| Định dạng đầu ra | `pdf` |
+| S3 input key | `input/pdf/e76758e6-35b1-4669-ac22-04bc3b752c69/corrupt-real.docx` |
+
+Kết quả ghi nhận:
+
+- S3 nhận file đầu vào thành công.
+- Worker ghi nhận sự kiện `CONVERSION_STARTED` trên CloudWatch.
+- Worker phát sinh sự kiện `CONVERSION_FAILED` do LibreOffice không tạo được PDF đầu ra.
+- API `GET /result/{file_id}` trả về trạng thái `FAILED` cùng thông báo lỗi tương ứng.
+
+Thông báo lỗi API:
+
+`LibreOffice finished without producing a PDF file. The input may be corrupt or unsupported.`
+
+Kết quả này xác nhận khả năng phát hiện lỗi chuyển đổi và phản ánh trạng thái thất bại qua API.
+
+Evidence tương ứng:
+
+- `24-test-corrupt-file-cloudwatch.png`: CloudWatch ghi nhận `CONVERSION_FAILED`.
+- `25-test-corrupt-file-api-failed.png`: API trả trạng thái `FAILED` cùng thông báo lỗi.
+
+**Lưu ý:** Kiểm thử này xác nhận xử lý lỗi chuyển đổi ở Worker và API. Không sử dụng kết quả này làm bằng chứng rằng thông điệp đã được chuyển vào DLQ hoặc DLQ Handler đã xử lý thành công.
+
+### 5. Phạm vi kiểm thử đã xác nhận
+
+Các nội dung đã có kết quả kiểm thử thực tế trong Tuần 2:
+
+- DOCX → PDF qua API Gateway và pipeline AWS.
 - Upload trực tiếp lên S3 và kích hoạt xử lý thông qua S3 Event Notification.
 - Worker hoàn tất chuyển đổi và ghi kết quả lên S3.
 - API truy vấn được trạng thái `COMPLETED` và cung cấp đường dẫn tải kết quả.
+- API trả HTTP 404 khi truy vấn `file_id` không tồn tại.
+- Worker phát hiện file DOCX bị hỏng, ghi nhận `CONVERSION_FAILED` trên CloudWatch và API trả trạng thái `FAILED`.
 
-Các trường hợp XLSX, PNG, JPG, file nhiều trang, file lỗi hoặc có mật khẩu chưa được xác nhận bằng kết quả kiểm thử trong tuần 2. Chức năng xử lý DLQ cũng chưa được kiểm thử đầu-cuối bằng thông điệp lỗi thực tế.
+Các trường hợp XLSX, PNG, JPG, file nhiều trang và file có mật khẩu chưa được xác nhận bằng kết quả kiểm thử trong Tuần 2.
+
+Chức năng Retry → DLQ → DLQ Handler cũng chưa được kiểm thử đầu-cuối bằng thông điệp lỗi thực tế.
+
+---
 
 ## Sơ đồ kiến trúc tuần 2
 
 ![Kiến trúc luồng xử lý tuần 2](./diagrams/architecture_week2.drawio.png)
+
+---
 
 ## Tài liệu và mã nguồn
 
@@ -146,6 +206,8 @@ Các trường hợp XLSX, PNG, JPG, file nhiều trang, file lỗi hoặc có m
 - [Dockerfile](./worker/Dockerfile)
 - [Ảnh minh chứng](./evidence/)
 - [Worklog tuần 2](./docs/worklog.csv)
+
+---
 
 ## Phân công và thời lượng tuần 2
 
@@ -165,6 +227,8 @@ Thời gian được phân bổ cho các nhóm công việc:
 
 Chi tiết từng phiên làm việc được ghi trong `docs/worklog.csv`.
 
+---
+
 ## Khai báo sử dụng công cụ AI
 
 - **Công cụ sử dụng:** ChatGPT.
@@ -173,11 +237,14 @@ Chi tiết từng phiên làm việc được ghi trong `docs/worklog.csv`.
 
 Sinh viên chịu trách nhiệm hiểu và giải thích các cấu hình, mã nguồn và kết quả triển khai khi được yêu cầu.
 
+---
+
 ## Kế hoạch tuần 3
 
-Các công việc dự kiến trong tuần 3:
+Các công việc dự kiến trong Tuần 3:
 
 - Thiết lập CloudWatch Dashboard và Alarms để giám sát Lambda, SQS và DLQ.
+- Kiểm thử và xác minh luồng Retry → DLQ → DLQ Handler.
 - Hoàn thiện tích hợp và tăng cường khả năng theo dõi lỗi.
 - Xây dựng hoặc hoàn thiện IaC phù hợp với giới hạn AWS Learner Lab.
 - Đo và phân tích hiệu năng theo kích thước và định dạng tài liệu.
