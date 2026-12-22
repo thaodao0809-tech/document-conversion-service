@@ -94,7 +94,7 @@ Danh mục dưới đây sử dụng tên file evidence của Week 2, được p
 - [15-test-original-vs-converted.png](../evidence/15-test-original-vs-converted.png) — Đối chiếu tài liệu nguồn và tài liệu sau chuyển đổi.
 - [21-s3-output-files.png](../evidence/21-s3-output-files.png) — Các tệp kết quả được lưu trong thư mục output trên S3.
 - [22-output-status-timing.png](../evidence/22-output-status-timing.png) — Thông tin trạng thái xử lý và timing của một lần chạy khác.
-- [23-test-file-not-found.png](../evidence/23-test-file-not-found.png) — Kiểm thử truy vấn `file_id` không tồn tại, API trả về HTTP 404.
+- [23-test-file-not-found.png](../evidence/23-test-api-404-not-found.png) — Kiểm thử truy vấn `file_id` không tồn tại, API trả về HTTP 404.
 - [24-test-corrupt-file-cloudwatch.png](../evidence/24-test-corrupt-file-cloudwatch.png) — CloudWatch ghi nhận sự kiện `CONVERSION_FAILED` khi Worker xử lý tệp DOCX bị hỏng.
 - [25-test-corrupt-file-api-failed.png](../evidence/25-test-corrupt-file-api-failed.png) — API trả trạng thái `FAILED` cùng thông báo lỗi tương ứng đối với tệp DOCX bị hỏng.
 
