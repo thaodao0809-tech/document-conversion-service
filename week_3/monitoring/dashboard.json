@@ -1,0 +1,79 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Lambda Invocations & Errors",
+        "region": "us-east-1",
+        "stat": "Sum",
+        "period": 60,
+        "metrics": [
+          ["AWS/Lambda", "Invocations", "FunctionName", "doc-converter-worker"],
+          [".", "Errors", ".", "."],
+          [".", "Invocations", ".", "doc-dlq-handler"],
+          [".", "Errors", ".", "."],
+          [".", "Invocations", ".", "doc-api-handler"],
+          [".", "Errors", ".", "."]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Lambda Duration (ms)",
+        "region": "us-east-1",
+        "stat": "Average",
+        "period": 60,
+        "metrics": [
+          ["AWS/Lambda", "Duration", "FunctionName", "doc-converter-worker"],
+          [".", "Duration", ".", "doc-dlq-handler"],
+          [".", "Duration", ".", "doc-api-handler"]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 6,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "SQS Main & DLQ Visible Messages",
+        "region": "us-east-1",
+        "stat": "Maximum",
+        "period": 60,
+        "metrics": [
+          ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "doc-conversion-queue-24110056"],
+          [".", "ApproximateNumberOfMessagesVisible", ".", "doc-conversion-dlq-24110056"],
+          [".", "ApproximateNumberOfMessagesNotVisible", ".", "doc-conversion-queue-24110056"]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 6,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "API Gateway Requests & 4xx/5xx",
+        "region": "us-east-1",
+        "stat": "Sum",
+        "period": 60,
+        "metrics": [
+          ["AWS/ApiGateway", "Count", "ApiName", "doc-conversion-api"],
+          [".", "4xx", ".", "."],
+          [".", "5xx", ".", "."]
+        ]
+      }
+    }
+  ]
+}
