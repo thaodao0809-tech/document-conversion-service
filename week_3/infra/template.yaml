@@ -1,0 +1,234 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Week 3 Full Phase 1 IaC Template (Integration, Security, Monitoring) for
+  Document Format Conversion Service - Dao Nguyen Phuong Thao (24110056)
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: DocConversionService
+  OwnerId:
+    Type: String
+    Default: '24110056'
+  LabRoleArn:
+    Type: String
+    Default: arn:aws:iam::151055672046:role/LabRole
+  ImageTag:
+    Type: String
+    Default: latest
+
+Resources:
+  DocumentStorageBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'doc-conversion-${OwnerId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Owner
+          Value: !Ref OwnerId
+
+  DocumentBucketTlsPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DocumentStorageBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt DocumentStorageBucket.Arn
+              - !Sub '${DocumentStorageBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  ConversionDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'doc-conversion-dlq-${OwnerId}'
+      MessageRetentionPeriod: 345600
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Owner
+          Value: !Ref OwnerId
+
+  ConversionMainQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'doc-conversion-queue-${OwnerId}'
+      VisibilityTimeout: 1080
+      MessageRetentionPeriod: 345600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ConversionDeadLetterQueue.Arn
+        maxReceiveCount: 2
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Owner
+          Value: !Ref OwnerId
+
+  MainQueueS3Policy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues:
+        - !Ref ConversionMainQueue
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowS3SendMessage
+            Effect: Allow
+            Principal:
+              Service: https://amazonaws.com
+            Action: sqs:SendMessage
+            Resource: !GetAtt ConversionMainQueue.Arn
+            Condition:
+              ArnLike:
+                aws:SourceArn: !Sub 'arn:aws:s3:::doc-conversion-${OwnerId}'
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  ConverterEcrRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: doc-converter-lambda
+      ImageScanningConfiguration:
+        ScanOnPush: false
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Owner
+          Value: !Ref OwnerId
+
+  ConverterWorkerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: doc-converter-worker
+      PackageType: Image
+      Role: !Ref LabRoleArn
+      MemorySize: 2048
+      Timeout: 180
+      EphemeralStorage:
+        Size: 1024
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}about:sanitized{ImageTag}'
+      Environment:
+        Variables:
+          HOME: /tmp
+          BUCKET_NAME: !Sub 'doc-conversion-${OwnerId}'
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Owner
+          Value: !Ref OwnerId
+
+  DlqHandlerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: doc-dlq-handler
+      PackageType: Image
+      Role: !Ref LabRoleArn
+      MemorySize: 512
+      Timeout: 30
+      ImageConfig:
+        Command:
+          - app.dlq_handler
+      Code:
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}about:sanitized{ImageTag}'
+      Environment:
+        Variables:
+          HOME: /tmp
+          BUCKET_NAME: !Sub 'doc-conversion-${OwnerId}'
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Owner
+          Value: !Ref OwnerId
+
+  ApiHandlerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: doc-api-handler
+      Runtime: python3.12
+      Handler: lambda_function.handler
+      Role: !Ref LabRoleArn
+      MemorySize: 256
+      Timeout: 15
+      Code:
+        ZipFile: |
+          def handler(event, context):
+              return {"statusCode": 200, "body": "placeholder"}
+      Environment:
+        Variables:
+          BUCKET_NAME: !Sub 'doc-conversion-${OwnerId}'
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Owner
+          Value: !Ref OwnerId
+
+  DocumentHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: doc-conversion-api
+      ProtocolType: HTTP
+      Tags:
+        Project: !Ref ProjectName
+        Owner: !Ref OwnerId
+
+  DlqVisibleMessagesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: doc-conversion-dlq-messages-alarm
+      AlarmDescription: Trigger when at least 1 message arrives in DLQ
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !Sub 'doc-conversion-dlq-${OwnerId}'
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  WorkerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: doc-converter-worker-errors-alarm
+      AlarmDescription: Trigger when doc-converter-worker reports >= 1 error in 5 minutes
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: doc-converter-worker
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+Outputs:
+  BucketName:
+    Value: !Ref DocumentStorageBucket
+  MainQueueArn:
+    Value: !GetAtt ConversionMainQueue.Arn
+  DlqArn:
+    Value: !GetAtt ConversionDeadLetterQueue.Arn
+  HttpApiEndpoint:
+    Value: !GetAtt DocumentHttpApi.ApiEndpoint
