@@ -69,7 +69,7 @@
         "stat": "Sum",
         "period": 60,
         "metrics": [
-          ["AWS/ApiGateway", "Count", "ApiName", "doc-conversion-api"],
+          ["AWS/ApiGateway", "Count", "ApiId", "0b07pk26wc"],
           [".", "4xx", ".", "."],
           [".", "5xx", ".", "."]
         ]

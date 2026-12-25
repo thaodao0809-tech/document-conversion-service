@@ -130,7 +130,7 @@ Gửi yêu cầu `GET /result/{file_id}` với mã định danh không tồn t�
 Kết quả:
 
 - API trả về HTTP 404.
-- Kết quả được ghi nhận trong ảnh `23-test-file-not-found.png`.
+- Kết quả được ghi nhận trong ảnh `23-test-api-404-not-found.png`.
 
 Kiểm thử này xác nhận API có phản hồi phù hợp khi client truy vấn một `file_id` không tồn tại.
 

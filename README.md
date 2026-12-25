@@ -24,7 +24,7 @@ Hệ thống cung cấp API upload và truy xuất kết quả thông qua Amazon
 |---|---|:---:|
 | [`week_1/`](./week_1/) | Nghiên cứu dịch vụ AWS, thiết kế kiến trúc, sơ đồ luồng dữ liệu, thiết lập hạ tầng nền tảng (`us-east-1`, `LabRole`, S3, SQS, ECR), gắn tag, worklog và minh chứng Tuần 1. | Hoàn thành |
 | [`week_2/`](./week_2/) | Xây dựng Docker Image tích hợp LibreOffice, font tiếng Việt và công cụ chuyển PDF thành ảnh; đẩy Image lên ECR; triển khai Converter Worker, API Handler, tích hợp S3 → SQS và API Gateway; kiểm thử luồng DOCX → PDF. | Hoàn thành |
-| [`week_3/`](./week_3/) | Dự kiến hoàn thiện giám sát CloudWatch Logs/Metrics, cấu hình Alarms, IaC, tăng cường theo dõi lỗi và đo hiệu năng. | Chưa thực hiện |
+| [`week_3/`](./week_3/) | Thiết lập CloudWatch Dashboard và Alarms; kiểm tra bảo mật S3; kiểm thử cơ chế Retry/DLQ; benchmark thời gian chuyển đổi DOCX → PDF với ba mức dung lượng; xây dựng CloudFormation template và PowerShell script hỗ trợ tự động hóa. | Hoàn thành |
 | [`week_4/`](./week_4/) | Dự kiến kiểm thử tổng thể với file ≤ 20 MB, corrupt files, đo thời gian theo định dạng, tối ưu chi phí, dọn dẹp tài nguyên, hoàn thiện báo cáo và video demo. | Chưa thực hiện |
 
 ---
@@ -37,7 +37,8 @@ Hệ thống cung cấp API upload và truy xuất kết quả thông qua Amazon
 - **Tuần 2 — Hoàn thành:** Xây dựng và push Lambda Container Image tích hợp LibreOffice, Poppler và font Unicode lên ECR; triển khai Converter Worker Lambda; cấu hình S3 Event Notification, SQS và DLQ; triển khai API Handler Lambda và API Gateway với hai endpoint `POST /upload` và `GET /result/{file_id}`. Đã kiểm thử đầu-cuối thành công luồng DOCX → PDF thông qua API Gateway và xác nhận kết quả `COMPLETED`. Chức năng xử lý DLQ đã được cấu hình nhưng chưa kiểm thử đầu-cuối bằng thông điệp lỗi thực tế.  
   *(Chi tiết xem tại thư mục [`week_2/`](./week_2/)).*
 
-- **Tuần 3 — Chưa thực hiện:** Dự kiến hoàn thiện giám sát, cảnh báo, tự động hóa triển khai và phân tích hiệu năng.
+- **Tuần 3 — Hoàn thành:** Thiết lập CloudWatch Dashboard để theo dõi hoạt động của hệ thống và cấu hình hai CloudWatch Alarms; kiểm tra bảo mật kết nối HTTPS/TLS đối với S3; thực hiện kiểm thử cơ chế Retry và Dead-Letter Queue (DLQ) thông qua tình huống tài liệu lỗi, xác nhận thông điệp được chuyển đến DLQ, DLQ Handler ghi nhận xử lý và trạng thái `FAILED` được cập nhật, truy xuất thông qua API. Bên cạnh đó, thực hiện benchmark chuyển đổi DOCX → PDF với ba mức dung lượng tệp; xây dựng CloudFormation template và PowerShell script hỗ trợ kiểm tra, tự động hóa một số thao tác triển khai.  
+  *(Chi tiết xem tại thư mục [`week_3/`](./week_3/).)*
 
 - **Tuần 4 — Chưa thực hiện:** Dự kiến kiểm thử tổng thể, đánh giá giới hạn xử lý, tối ưu chi phí, dọn dẹp tài nguyên và hoàn thiện sản phẩm.
 

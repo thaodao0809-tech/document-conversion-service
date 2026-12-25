@@ -1,0 +1,6 @@
+Ngày,Hạng mục,Nội dung công việc,Số giờ,Công cụ AI hỗ trợ,Ghi chú
+2026-12-23,IaC Phase 1,Soạn template CloudFormation week_3/infra/template.yaml mô tả đầy đủ S3 TLS policy SQS policy 3 Lambda HTTP API và 2 Alarms,2.0,Có (ChatGPT - tham khảo cú pháp YAML),Đã validate qua CLI (hash b843371)
+2026-12-23,Giám sát CloudWatch,Thiết kế CloudWatch Dashboard 4 widget và đặc tả 2 CloudWatch Alarms trong week_3/monitoring/dashboard.json và 01-monitoring-and-alarms.md,1.5,Có (ChatGPT - tham khảo cấu trúc JSON widget),Đã tạo trên AWS và kiểm tra trạng thái OK (hash d01e694)
+2026-12-23,Bảo mật và kịch bản kiểm thử,Lập tài liệu bảo mật 02 kịch bản xác minh TC-05 TC-06 và đo timing.json 03 cùng kế hoạch Tuần 4 06,1.5,Có (ChatGPT - rà soát câu chữ và kịch bản),Đã cập nhật số liệu kiểm chứng thật sau phiên Lab
+2026-12-23,Script tự động hóa,Viết script week_3/scripts/run_week3_lab.ps1 và tài liệu IaC 04 để validate template áp bucket policy và tạo Dashboard Alarms,1.0,Có (ChatGPT - tham khảo lệnh AWS CLI),Đã chạy thực tế trên AWS Learner Lab (hash 0c58160)
+2026-12-23,Kiểm chứng AWS Lab,Kiểm chứng S3 TLS 403 Dashboard 1w 2 Alarms TC-05 TC-06 week3-dlq-002 đo timing.json 3 nhóm dung lượng chụp 6 ảnh và dọn tài nguyên,3.0,Có (ChatGPT - gỡ rối trigger SQS và digest DLQ),Hoàn tất 6 ảnh minh chứng và đã End Lab
