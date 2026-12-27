@@ -9,7 +9,7 @@
 
 ## 1. Phân bổ hạng mục và thời lượng thực hiện
 
-Toàn bộ công việc Tuần 3 được thực hiện trong ngày `23/12/2026`, với tổng thời lượng `9.0` giờ, vượt yêu cầu tối thiểu của học phần.
+Các hạng mục công việc chuyên môn chính của Tuần 3 được thực hiện tập trung trong ngày `23/12/2026`, với tổng thời lượng `9.0` giờ, đáp ứng yêu cầu tối thiểu của học phần. Sau phiên thực hiện chính, trong các ngày `24–27/12/2026`, sinh viên tiếp tục rà soát, chỉnh sửa tài liệu, bổ sung ảnh minh chứng và hoàn thiện repository GitHub. Ngày commit phản ánh thời điểm cập nhật mã nguồn và tài liệu lên repository, không nhất thiết trùng với ngày thực hiện công việc.
 
 | STT | Hạng mục thực hiện | Thời lượng | Kết quả |
 | :---: | :--- | :---: | :--- |
