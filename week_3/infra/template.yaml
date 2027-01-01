@@ -92,7 +92,7 @@ Resources:
           - Sid: AllowS3SendMessage
             Effect: Allow
             Principal:
-              Service: https://amazonaws.com
+              Service: s3.amazonaws.com
             Action: sqs:SendMessage
             Resource: !GetAtt ConversionMainQueue.Arn
             Condition:
@@ -124,7 +124,7 @@ Resources:
       EphemeralStorage:
         Size: 1024
       Code:
-        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}about:sanitized{ImageTag}'
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/doc-converter-lambda:${ImageTag}'
       Environment:
         Variables:
           HOME: /tmp
@@ -147,7 +147,7 @@ Resources:
         Command:
           - app.dlq_handler
       Code:
-        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}about:sanitized{ImageTag}'
+        ImageUri: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/doc-converter-lambda:${ImageTag}'
       Environment:
         Variables:
           HOME: /tmp

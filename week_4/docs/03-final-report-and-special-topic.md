@@ -4,12 +4,12 @@
 
 - **Kiến trúc triển khai:** `API Gateway → API Handler Lambda → S3 Presigned PUT (input/) → SQS (+ DLQ) → Converter Worker Lambda (Container 2048 MB, timeout 180s, LibreOffice, Poppler, font Unicode) → S3 (output/) → GET /result/{file_id}`.
 - **Tuân thủ AWS Learner Lab:** Triển khai tại region `us-east-1` (`Account: 151055672046`), sử dụng execution role `LabRole` (không tạo IAM user/role mới), gắn tag `Project` / `Owner`, ép kết nối HTTPS/TLS trên S3 (`403` với HTTP), chi phí lũy kế cuối đợt `$0.4 / $50.0`.
-- **Giám sát CloudWatch:** Dashboard `doc-conversion-week3-dashboard` (4 widget) và 2 Alarms (ở Tuần 3 cả 2 ở `OK`; trong phiên kiểm thử Tuần 4 `doc-converter-worker-errors-alarm` giữ `OK`, còn `doc-conversion-dlq-messages-alarm` chuyển `In alarm` đúng lúc tệp lỗi vào DLQ trước khi purge dọn dẹp).
-- **Tái sử dụng hạ tầng:** Template CloudFormation [week_3/infra/template.yaml](../../week_3/infra/template.yaml) và mã nguồn Phase 1 là nền tảng trực tiếp cho các giai đoạn mở rộng tiếp theo.
+- **Giám sát CloudWatch:** Dashboard `doc-conversion-week3-dashboard` (4 widget) và 2 Alarms. Ở Tuần 3 cả 2 ở `OK`; tại thời điểm quay video Tuần 4, `doc-converter-worker-errors-alarm` ở `OK`, còn `doc-conversion-dlq-messages-alarm` ở `In alarm` do có thông điệp lỗi trong DLQ.
+- **Tái sử dụng hạ tầng:** Template CloudFormation [week_3/infra/template.yaml](../../week_3/infra/template.yaml) và mã nguồn Phase 1 là nền tảng cho các giai đoạn tiếp theo. Ngày `01/01/2027` đã sửa 3 dòng trong template (service principal của S3 và hai `ImageUri`); template chưa được triển khai thành CloudFormation Stack.
 
 ## 2. Đối soát 3 lưu ý từ nhận xét Tuần 3
 
-1. **Mã commit:** Đã cập nhật `b843371` → `a143a63` và `d01e694` → `d4772d7` trong [week_3/docs/05-week3-assignment-and-time.md](../../week_3/docs/05-week3-assignment-and-time.md), kèm ghi chú rõ việc chỉnh sửa lịch sử commit cục bộ trước khi nộp.
+1. **Mã commit:** Bảng commit và worklog Tuần 3 dùng `a143a63` và `d4772d7`. Hai hash cũ `b843371`, `d01e694` có cùng nội dung và đã xuất hiện lại trên `main` sau merge `b6c6bce` (`27/12/2026`) khôi phục lịch sử commit.
 2. **Ảnh minh chứng Tuần 3:** Xác nhận thư mục `week_3/evidence/` và [week_3/README.md](../../week_3/README.md) khớp đủ `11` tệp ảnh (`01` đến `11`).
 3. **Mốc thời gian:** Đã điều chỉnh [week_3/docs/05-week3-assignment-and-time.md](../../week_3/docs/05-week3-assignment-and-time.md) khớp lịch Git `22–25/12/2026`.
 
@@ -32,6 +32,6 @@
 
 - [01-aws-resources-verified.png](../evidence/01-aws-resources-verified.png) — Xác nhận phiên AWS Learner Lab (`151055672046`, `us-east-1`) và 5 dịch vụ Phase 1.
 - [02-w4-e2e-completed.png](../evidence/02-w4-e2e-completed.png) — Kết quả kiểm thử tổng thể `W4-TC01` → `W4-TC04` trả `COMPLETED`.
-- [03-cloudwatch-logs-failed-and-report.png](../evidence/03-cloudwatch-logs-failed-and-report.png) — Log `CONVERSION_FAILED`, `RuntimeError` và dòng `REPORT` (`2048 MB`).
+- [03-cloudwatch-logs-failed-and-report.png](../evidence/03-cloudwatch-logs-failed-and-report.png) — Log lần thử `near_limit.docx`: `CONVERSION_FAILED`, `RuntimeError` và dòng `REPORT` (`2048 MB`).
 - [04-learner-lab-cost.png](../evidence/04-learner-lab-cost.png) — Chi phí lũy kế cuối đợt `Used $0.4 of $50` và `No running instance`.
-- [05-post-cleanup-verified.png](../evidence/05-post-cleanup-verified.png) — Xác nhận sau dọn dẹp: S3 trống và Event Source Mapping ở trạng thái `Disabled`.
+- [05-post-cleanup-verified.png](../evidence/05-post-cleanup-verified.png) — Event Source Mapping ở trạng thái `Disabled` sau dọn dẹp.

@@ -5,7 +5,7 @@
 - **Lambda Converter Worker (`2048 MB`, timeout `180s`):** Đáp ứng yêu cầu tối thiểu `≥ 2 GB` cho LibreOffice headless mà không cấp dư bộ nhớ khi tải thực tế (`Max Memory Used` đo trong CloudWatch Logs: `467 MB` ở lần cold start đầu và `505 MB` ở các lần warm tiếp theo).
 - **Tải tệp trực tiếp qua S3 Presigned PUT (`300s`):** Tránh đẩy dữ liệu nhị phân lớn đi qua API Gateway và API Handler Lambda.
 - **SQS Visibility Timeout (`1080s = 6 × 180s`):** Ngăn hàng đợi giao lặp lại cùng một tệp lớn khi worker vẫn đang chuyển đổi.
-- **Giới hạn đầu vào `≤ 20 MB` và tách prefix `input/` – `output/` trên S3:** Hạn chế thời gian chạy kéo dài và thuận tiện dọn tệp kiểm thử sau mỗi phiên.
+- **Tách prefix `input/` – `output/` trên S3 và chỉ kiểm thử tệp `≤ 20 MB`:** Thuận tiện dọn tệp sau mỗi phiên. Việc chặn tệp vượt `20 MB` trong mã nguồn là hướng cải tiến tiếp theo.
 
 ## 2. Báo cáo chi phí cuối đợt (AWS Learner Lab)
 
@@ -26,9 +26,9 @@
 - [X] Chạy `aws sqs purge-queue` cho cả hàng đợi chính `doc-conversion-queue-24110056` và DLQ `doc-conversion-dlq-24110056`.
 - [X] Rà soát ECR `doc-converter-lambda` (`664.17 MB`), giữ nguyên image index đang hoạt động để phục vụ chấm bài.
 - [X] Xác nhận `No running instance` (không phát sinh EC2 instance hay EBS volume ngoài kiến trúc serverless) và tắt lại Event Source Mapping của `doc-converter-worker` về trạng thái `Disabled`.
-- [X] Chụp ảnh xác nhận chi phí và trạng thái sau dọn dẹp (rõ `Account ID: 151055672046`, `us-east-1`, thời gian) và bấm **End Lab** sau khi hoàn tất phiên.
+- [X] Chụp ảnh xác nhận chi phí và trạng thái Event Source Mapping sau dọn dẹp (rõ `Account ID: 151055672046`, `us-east-1`, thời gian) và bấm **End Lab** sau khi hoàn tất phiên.
 
 ## 4. Ảnh minh chứng liên quan
 
 - [04-learner-lab-cost.png](../evidence/04-learner-lab-cost.png) — Thanh trạng thái AWS Learner Lab ghi nhận `Used $0.4 of $50`, `AWSAccountId: 151055672046`, `us-east-1` và `No running instance`.
-- [05-post-cleanup-verified.png](../evidence/05-post-cleanup-verified.png) — Xác nhận sau dọn dẹp: bucket S3 trống và Event Source Mapping `9d81110e-e664-4099-adaa-785e3462ba39` ở trạng thái `Disabled`.
+- [05-post-cleanup-verified.png](../evidence/05-post-cleanup-verified.png) — Event Source Mapping `9d81110e-e664-4099-adaa-785e3462ba39` ở trạng thái `Disabled`. Việc xóa object S3 và purge SQS được ghi nhận trong checklist, không có ảnh riêng.
