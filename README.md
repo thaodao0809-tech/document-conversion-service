@@ -55,7 +55,7 @@ Hệ thống cung cấp API upload và truy xuất kết quả thông qua Amazon
 
 ### 4.2. Minh bạch sử dụng AI
 
-- **Công cụ AI sử dụng:** ChatGPT.
+- **Công cụ AI sử dụng:** ChatGPT; Claude (tuần 4: rà soát repository, soạn nội dung sửa tài liệu, hướng dẫn triển khai/dọn dẹp và bản nháp báo cáo cuối kỳ).
 - **Phạm vi hỗ trợ:** Tra cứu và tham khảo cách cài đặt thư viện hệ thống, font Unicode trên Amazon Linux 2023; hỗ trợ rà soát lỗi trong Dockerfile và mã nguồn xử lý; hỗ trợ kiểm tra tính nhất quán của kiến trúc, câu chữ và định dạng tài liệu.
 - **Phần sinh viên trực tiếp thực hiện:** Thiết kế và điều chỉnh kiến trúc; triển khai, cấu hình tài nguyên trên AWS Learner Lab; build và push Container Image; viết và chỉnh sửa mã nguồn; thực hiện kiểm thử thực tế và đối chiếu kết quả trên AWS.
 
