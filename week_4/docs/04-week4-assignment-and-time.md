@@ -11,11 +11,11 @@
 
 | STT | Hạng mục thực hiện | Thời lượng | Trạng thái / Tài liệu & Mã commit |
 | :---: | :--- | :---: | :--- |
-| 1 | Đối soát 3 lưu ý Tuần 3 (`a143a63`, `d4772d7`, mốc `22–25/12/2026`, dọn 2 nhánh cục bộ đã merge vào `main`). | 1.0 giờ | Hoàn thành trong [week_3/docs/05-week3-assignment-and-time.md](../../week_3/docs/05-week3-assignment-and-time.md) (`[CHÈN_HASH_SAU_PUSH]`) |
-| 2 | Kiểm thử tổng thể đầu-cuối (`W4-TC01` → `W4-TC05`, gồm `real_15mb_pad.docx` `15.03 MB` `COMPLETED` trong `3437 ms` và nhánh `FAILED`) và chụp minh chứng. | 2.5 giờ | Hoàn thành trong [01-end-to-end-and-limit-testing.md](./01-end-to-end-and-limit-testing.md) (`[CHÈN_HASH_SAU_PUSH]`) |
-| 3 | Tối ưu cấu hình, đối chiếu chi phí AWS Learner Lab (`$0.4 / $50.0`), dọn S3/SQS và tắt Event Source Mapping về `Disabled`. | 1.5 giờ | Hoàn thành trong [02-cost-optimization-and-cleanup.md](./02-cost-optimization-and-cleanup.md) (`[CHÈN_HASH_SAU_PUSH]`) |
-| 4 | Hoàn thiện bộ tài liệu Tuần 4 (`README.md`, `01`–`04`, `worklog.csv`), tổng kết Phase 1, lộ trình Phase 2–3 và đề cương nghiên cứu *cold-start*. | 2.5 giờ | Hoàn thành trong [week_4/README.md](../README.md) và [03-final-report-and-special-topic.md](./03-final-report-and-special-topic.md) (`[CHÈN_HASH_SAU_PUSH]`) |
-| 5 | Quay, kiểm tra thời lượng (`≤ 10 phút`) và gắn liên kết video demo. | 1.5 giờ | Hoàn thành quay; gắn URL video ở đầu tệp (`[CHÈN_HASH_SAU_PUSH]`) |
+| 1 | Đối soát 3 lưu ý Tuần 3 (`a143a63`, `d4772d7`, mốc `22–25/12/2026`, dọn 2 nhánh cục bộ đã merge vào `main`). | 1.0 giờ | Hoàn thành trong [week_3/docs/05-week3-assignment-and-time.md](../../week_3/docs/05-week3-assignment-and-time.md) (`c438ffe`) |
+| 2 | Kiểm thử tổng thể đầu-cuối (`W4-TC01` → `W4-TC05`, gồm `real_15mb_pad.docx` `15.03 MB` `COMPLETED` trong `3437 ms` và nhánh `FAILED`) và chụp minh chứng. | 2.5 giờ | Hoàn thành trong [01-end-to-end-and-limit-testing.md](./01-end-to-end-and-limit-testing.md) (`c438ffe`) |
+| 3 | Tối ưu cấu hình, đối chiếu chi phí AWS Learner Lab (`$0.4 / $50.0`), dọn S3/SQS và tắt Event Source Mapping về `Disabled`. | 1.5 giờ | Hoàn thành trong [02-cost-optimization-and-cleanup.md](./02-cost-optimization-and-cleanup.md) (`c438ffe`) |
+| 4 | Hoàn thiện bộ tài liệu Tuần 4 (`README.md`, `01`–`04`, `worklog.csv`), tổng kết Phase 1, lộ trình Phase 2–3 và đề cương nghiên cứu *cold-start*. | 2.5 giờ | Hoàn thành trong [week_4/README.md](../README.md) và [03-final-report-and-special-topic.md](./03-final-report-and-special-topic.md) (`c438ffe`) |
+| 5 | Quay, kiểm tra thời lượng (`≤ 10 phút`) và gắn liên kết video demo. | 1.5 giờ | Hoàn thành quay; gắn URL video ở đầu tệp (`c438ffe`) |
 
 ## 2. Khai báo sử dụng công cụ AI (Tuần 4)
 
