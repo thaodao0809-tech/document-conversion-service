@@ -25,7 +25,7 @@ Hệ thống cung cấp API upload và truy xuất kết quả thông qua Amazon
 | [`week_1/`](./week_1/) | Nghiên cứu dịch vụ AWS, thiết kế kiến trúc, sơ đồ luồng dữ liệu, thiết lập hạ tầng nền tảng (`us-east-1`, `LabRole`, S3, SQS, ECR), gắn tag, worklog và minh chứng Tuần 1. | Hoàn thành |
 | [`week_2/`](./week_2/) | Xây dựng Docker Image tích hợp LibreOffice, font tiếng Việt và công cụ chuyển PDF thành ảnh; đẩy Image lên ECR; triển khai Converter Worker, API Handler, tích hợp S3 → SQS và API Gateway; kiểm thử luồng DOCX → PDF. | Hoàn thành |
 | [`week_3/`](./week_3/) | Thiết lập CloudWatch Dashboard và Alarms; kiểm tra bảo mật S3; kiểm thử cơ chế Retry/DLQ; benchmark thời gian chuyển đổi DOCX → PDF với ba mức dung lượng; xây dựng CloudFormation template và PowerShell script hỗ trợ tự động hóa. | Hoàn thành |
-| [`week_4/`](./week_4/) | Dự kiến kiểm thử tổng thể với file ≤ 20 MB, corrupt files, đo thời gian theo định dạng, tối ưu chi phí, dọn dẹp tài nguyên, hoàn thiện báo cáo và video demo. | Chưa thực hiện |
+| [`week_4/`](./week_4/) | Kiểm thử tổng thể đầu-cuối (`DOCX`/`XLSX` ≤ 20 MB, `DOCX` → `PNG`, tệp cận ngưỡng `15.03 MB` và tệp lỗi `FAILED`), đối chiếu chi phí AWS Learner Lab (`$0.4 / $50.0`), dọn dẹp tài nguyên, hoàn thiện báo cáo tổng kết Phase 1, lộ trình Phase 2–3, đề cương nghiên cứu *cold-start* và video demo. | Hoàn thành |
 
 ---
 
@@ -40,7 +40,8 @@ Hệ thống cung cấp API upload và truy xuất kết quả thông qua Amazon
 - **Tuần 3 — Hoàn thành:** Thiết lập CloudWatch Dashboard để theo dõi hoạt động của hệ thống và cấu hình hai CloudWatch Alarms; kiểm tra bảo mật kết nối HTTPS/TLS đối với S3; thực hiện kiểm thử cơ chế Retry và Dead-Letter Queue (DLQ) thông qua tình huống tài liệu lỗi, xác nhận thông điệp được chuyển đến DLQ, DLQ Handler ghi nhận xử lý và trạng thái `FAILED` được cập nhật, truy xuất thông qua API. Bên cạnh đó, thực hiện benchmark chuyển đổi DOCX → PDF với ba mức dung lượng tệp; xây dựng CloudFormation template và PowerShell script hỗ trợ kiểm tra, tự động hóa một số thao tác triển khai.  
   *(Chi tiết xem tại thư mục [`week_3/`](./week_3/).)*
 
-- **Tuần 4 — Chưa thực hiện:** Dự kiến kiểm thử tổng thể, đánh giá giới hạn xử lý, tối ưu chi phí, dọn dẹp tài nguyên và hoàn thiện sản phẩm.
+- **Tuần 4 — Hoàn thành:** Hoàn tất kiểm thử tổng thể đầu-cuối (`W4-TC01` → `W4-TC05`, gồm `DOCX → PDF`, `XLSX → PDF`, `DOCX → PNG`, tệp cận ngưỡng `15.03 MB` đạt `COMPLETED` trong `3437 ms` và nhánh báo lỗi `FAILED`); đối chiếu chi phí lũy kế AWS Learner Lab (`$0.4 / $50.0`); dọn tệp tạm S3, purge hàng đợi SQS/DLQ và tắt Event Source Mapping về `Disabled`; hoàn thiện báo cáo tổng kết Phase 1, lộ trình Phase 2–3, đề cương nghiên cứu *cold-start* và gắn [video demo (Google Drive)](https://google.com).  
+  *(Chi tiết xem tại thư mục [`week_4/`](./week_4/).)*
 
 ---
 
