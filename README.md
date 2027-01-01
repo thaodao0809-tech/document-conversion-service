@@ -59,4 +59,38 @@ Hệ thống cung cấp API upload và truy xuất kết quả thông qua Amazon
 - **Phạm vi hỗ trợ:** Tra cứu và tham khảo cách cài đặt thư viện hệ thống, font Unicode trên Amazon Linux 2023; hỗ trợ rà soát lỗi trong Dockerfile và mã nguồn xử lý; hỗ trợ kiểm tra tính nhất quán của kiến trúc, câu chữ và định dạng tài liệu.
 - **Phần sinh viên trực tiếp thực hiện:** Thiết kế và điều chỉnh kiến trúc; triển khai, cấu hình tài nguyên trên AWS Learner Lab; build và push Container Image; viết và chỉnh sửa mã nguồn; thực hiện kiểm thử thực tế và đối chiếu kết quả trên AWS.
 
+---
+
+## 5. Triển khai và dọn dẹp
+
+### 5.1. Triển khai
+
+Yêu cầu: AWS Learner Lab đang chạy ở `us-east-1`, có AWS CLI, Docker và PowerShell.
+
+1. Tạo S3, SQS Main Queue, DLQ và ECR theo [tài liệu tuần 1](./week_1/docs/03-foundation_setup.md). Đặt Visibility Timeout `1080` giây, `maxReceiveCount = 2`.
+2. Build và push container image theo [tài liệu container và ECR](./week_2/docs/01-container-and-ecr.md).
+3. Tạo 3 Lambda dùng `LabRole` và các trigger theo [tài liệu Worker và SQS](./week_2/docs/02-lambda-worker-and-sqs.md).
+4. Tạo HTTP API theo [tài liệu API Gateway](./week_2/docs/03-api-gateway-and-endpoints.md).
+5. Áp dụng policy HTTPS, tạo Dashboard và Alarms:
+
+```powershell
+.\week_3\scripts\run_week3_lab.ps1
+```
+
+### 5.2. Dọn dẹp
+
+1. Chuyển trigger của `doc-converter-worker` và `doc-dlq-handler` về `Disabled`.
+2. Xóa tệp kiểm thử:
+
+```powershell
+aws s3 rm s3://doc-conversion-24110056/input/ --recursive
+aws s3 rm s3://doc-conversion-24110056/output/ --recursive
+```
+
+3. Purge hai hàng đợi SQS trên Console, sau đó bấm **End Lab**.
+
+### 5.3. Chi phí cuối đợt
+
+Cost Explorer (09/12/2026 – 01/01/2027, trước credit) ghi nhận tổng `$0.42`: CloudWatch `$0.34`, ECR `$0.08`, các dịch vụ còn lại `$0.00`.
+
 Sinh viên chịu trách nhiệm đối với các quyết định thiết kế, cấu hình, mã nguồn và kết quả triển khai; đồng thời có khả năng giải thích các nội dung đã thực hiện khi được yêu cầu.
