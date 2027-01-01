@@ -2,21 +2,29 @@
 
 ## 1. Mục tiêu và điều kiện biên
 
-- Xác minh toàn bộ luồng đầu-cuối: `API Gateway (POST /upload) → Lambda Presigned PUT (300s) → S3 (input/) → SQS (visibility 1080s, maxReceive 2, DLQ) → Converter Worker Lambda (Container ≥ 2048 MB, timeout 180s, LibreOffice) → S3 (output/) → GET /result/{file_id}`.
+- Xác minh toàn bộ luồng đầu-cuối: `API Gateway (POST /upload) → Lambda Presigned PUT (300s) → S3 (input/) → SQS (visibility 1080s, maxReceive 2, DLQ) → Converter Worker Lambda (Container 2048 MB, timeout 180s, LibreOffice) → S3 (output/) → GET /result/{file_id}`.
 - Xác nhận ràng buộc dung lượng tệp đầu vào theo yêu cầu đề bài: `≤ 20 MB`.
-- Xác nhận hiển thị tiếng Việt Unicode (font cài trong container image) và xử lý tệp hỏng đi đúng nhánh `Retry → DLQ → FAILED`.
+- Xác nhận hiển thị tiếng Việt Unicode (font cài trong container image) và cơ chế bắt lỗi tệp hỏng.
 
-## 2. Bảng kết quả kiểm thử tổng thể
+## 2. Bảng kết quả kiểm thử tổng thể (31/12/2026)
 
-| Mã TC | Kịch bản | Tệp đầu vào | Đầu ra kỳ vọng | Thời gian đo (`ms`) | Trạng thái |
-| :--- | :--- | :--- | :--- | :---: | :---: |
-| W4-TC01 | `DOCX → PDF` (có dấu tiếng Việt) | `sample.docx` (`[CHÈN_KB_MB]`) | `COMPLETED`, PDF đúng bố cục và font Unicode | `[CHÈN_MS]` | `[ĐẠT/CHƯA]` |
-| W4-TC02 | `XLSX → PDF` | `sample.xlsx` (`[CHÈN_KB_MB]`) | `COMPLETED`, bảng tính xuất đầy đủ | `[CHÈN_MS]` | `[ĐẠT/CHƯA]` |
-| W4-TC03 | `DOCX → PNG/JPG` | `sample.docx` (`[CHÈN_KB_MB]`) | `COMPLETED`, ảnh xuất rõ nét | `[CHÈN_MS]` | `[ĐẠT/CHƯA]` |
-| W4-TC04 | Tệp cận ngưỡng giới hạn (`≤ 20 MB`) | `near_limit.docx` (`[CHÈN_MB] ≤ 20 MB`) | Hoàn tất trong timeout `180s`, không lỗi bộ nhớ | `[CHÈN_MS]` | `[ĐẠT/CHƯA]` |
-| W4-TC05 | Tệp hỏng (`corrupt.docx`) | `corrupt.docx` | Retry đủ `maxReceiveCount = 2` → DLQ → `FAILED` | `[CHÈN_MS]` | `[ĐẠT/CHƯA]` |
+| Mã TC  | Kịch bản                                   | Tệp đầu vào                                 | `file_id`                              | `download` / `convert` / `upload` (`ms`) | Tổng chờ API (`WallMs`) | Trạng thái |
+| :------ | :------------------------------------------- | :---------------------------------------------- | :--------------------------------------- | :----------------------------------------------: | :-------------------------: | :-----------: |
+| W4-TC01 | `DOCX → PDF` (có dấu tiếng Việt)      | `real.docx`                                   | `709f66c2-27ad-49fc-a08a-19c7577f43b7` |           `101` / `2602` / `41`           |          `6645`          | `COMPLETED` |
+| W4-TC02 | `XLSX → PDF`                              | `real.xlsx`                                   | `735ff293-3114-469c-abce-cedb90b21527` |            `55` / `3745` / `41`            |          `6693`          | `COMPLETED` |
+| W4-TC03 | `DOCX → PNG`                              | `real.docx`                                   | `1666abac-572e-42f3-996d-3788ebb49eb9` |            `57` / `3171` / `40`            |          `6672`          | `COMPLETED` |
+| W4-TC04 | Tệp cận ngưỡng giới hạn (`≤ 20 MB`) | `real_15mb_pad.docx` (`15.03 MB`)           | `b1dc93a0-260a-4e0a-99f2-03b5eca02a19` |           `176` / `2034` / `43`           |          `3437`          | `COMPLETED` |
+| W4-TC05 | Tệp đầu vào không hợp lệ / hỏng      | `sample.docx` (zip thiếu cấu trúc OpenXML) | `517410eb-9531-4c6b-a6e6-b8f7299edd88` |        N/A (worker bắt lỗi LibreOffice)        |             N/A             |  `FAILED`  |
 
 ## 3. Đối chiếu benchmark và giới hạn xử lý
 
-- **Mốc tham chiếu Tuần 3 (3 nhóm kích thước `DOCX → PDF`):** `157/8494/91 ms`; `197/3078/40 ms`; `216/3348/41 ms`.
-- **Nhận xét Tuần 4:** `[CẬP_NHẬT_SAU_KHI_ĐIỀN_SỐ_ĐO_THỰC_TẾ]` — so sánh độ trễ lần gọi đầu (cold start) với các lần gọi tiếp theo (warm start) và mức chênh lệch giữa `DOCX` với `XLSX`.
+- **Mốc tham chiếu Tuần 3 (`DOCX → PDF`, 3 nhóm kích thước):** `157/8494/91 ms`; `197/3078/40 ms`; `216/3348/41 ms`.
+- **Nhận xét Tuần 4:**
+  - `XLSX → PDF` (`convert: 3745 ms`) tốn thời gian chuyển đổi hơn `DOCX → PDF` (`2602 ms`) và `DOCX → PNG` (`3171 ms`).
+  - Ở `W4-TC04` (`15.03 MB`), thời gian tải xuống S3 tăng lên `176 ms` nhưng tổng thời gian chờ API giảm còn `3437 ms` (`convert: 2034 ms`) nhờ container worker đang ấm (warm start), không cần khởi tạo lại (`Init Duration` ghi nhận trong CloudWatch Logs đợt chạy cùng phiên là `684.04 ms`, `Max Memory Used: 467 MB` trên giới hạn `2048 MB`).
+  - Nhánh lỗi được xác nhận trực tiếp ở phiên Tuần 4 (`status: FAILED`, thông báo `"LibreOffice finished without producing a PDF file. The input may be corrupt or unsupported."`), nối tiếp luồng `Retry → DLQ` đã kiểm chứng đầy đủ ở Tuần 3 (`week3-dlq-002`).
+
+## 4. Ảnh minh chứng liên quan
+
+- [02-w4-e2e-completed.png](../evidence/02-w4-e2e-completed.png) — Kết quả kiểm thử đầu-cuối `W4-TC01` → `W4-TC04` trả `COMPLETED` kèm `timing_ms`.
+- [03-cloudwatch-logs-failed-and-report.png](../evidence/03-cloudwatch-logs-failed-and-report.png) — CloudWatch Logs ghi nhận `CONVERSION_FAILED`, `RuntimeError` và dòng `REPORT`.
